@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8">
+  <title>Ήσυχη Τάξη - Παιχνίδι Ησυχίας Τάξης</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    :root {
+      --bg1: #3b1f5e;
+      --bg2: #6d3ba5;
+      --bg3: #f8bf60;
+      --card-bg: rgba(15, 15, 35, 0.85);
+      --accent: #ffd86b;
+      --accent-soft: rgba(255, 216, 107, 0.2);
+      --danger: #ff6b6b;
+      --good: #5ae08a;
+      --text-main: #ffffff;
+      --text-muted: #c8c8e0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text-main);
+      background: radial-gradient(circle at top, var(--bg3) 0, var(--bg2) 35%, var(--bg1) 80%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .scene {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      z-index: -1;
+    }
+
+    .sun {
+      position: absolute;
+      top: 8%;
+      left: 50%;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      transform: translateX(-50%);
+      background: radial-gradient(circle, #ffe49c 0, #ffbb3b 50%, transparent 75%);
+      opacity: 0.9;
+    }
+
+    .mountain {
+      position: absolute;
+      bottom: -40px;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      opacity: 0.9;
+    }
+
+    .mountain.m1 {
+      left: -10%;
+      border-width: 260px 260px 0 260px;
+      border-color: #1b1635 transparent transparent transparent;
+    }
+
+    .mountain.m2 {
+      left: 15%;
+      border-width: 320px 260px 0 260px;
+      border-color: #241a42 transparent transparent transparent;
+    }
+
+    .mountain.m3 {
+      right: -5%;
+      border-width: 280px 280px 0 280px;
+      border-color: #1e163a transparent transparent transparent;
+    }
+
+    .app {
+      position: relative;
+      max-width: 760px;
+      width: 100%;
+      background: var(--card-bg);
+      border-radius: 24px;
+      padding: 24px 20px 18px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    @media (min-width: 700px) {
+      .app {
+        padding: 30px 32px 22px;
+      }
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    header h1 {
+      font-size: 1.7rem;
+      margin-bottom: 4px;
+      letter-spacing: 0.04em;
+    }
+
+    header p {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+
+    /* Language toggle */
+    .lang-toggle {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      display: flex;
+      gap: 4px;
+      font-size: 0.7rem;
+    }
+
+    .lang-btn {
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 3px 8px;
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--text-muted);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .lang-btn.active {
+      background: rgba(255, 216, 107, 0.15);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: linear-gradient(120deg, rgba(0,0,0,0.35), rgba(255,255,255,0.05));
+      margin-bottom: 14px;
+    }
+
+    .dragon {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.2rem;
+      background: radial-gradient(circle at 30% 20%, #ffd3a0, #ff7b7b 50%, #7e1124);
+      box-shadow: 0 10px 26px rgba(0,0,0,0.7);
+      flex-shrink: 0;
+      transition: box-shadow 0.1s ease, transform 0.1s ease, background 0.15s ease;
+    }
+
+    .dragon.angry {
+      background: radial-gradient(circle at 40% 20%, #ffe1e1, #ff4444 45%, #5c0000 80%);
+      box-shadow: 0 0 25px rgba(255, 40, 40, 0.9);
+      animation: dragonShake 0.22s ease-in-out infinite alternate;
+    }
+
+    @keyframes dragonShake {
+      0%   { transform: translate(0px, 0px) rotate(-3deg); }
+      50%  { transform: translate(2px, -1px) rotate(2deg); }
+      100% { transform: translate(-2px, 1px) rotate(-2deg); }
+    }
+
+    .status-text-main {
+      font-weight: 600;
+      margin-bottom: 2px;
+      font-size: 0.98rem;
+    }
+
+    .status-text-sub {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .main-button {
+      border: none;
+      border-radius: 999px;
+      padding: 10px 22px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: linear-gradient(120deg, #ffb347, #ff6b81);
+      color: #1b0922;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.5);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.1s ease, background 0.2s ease;
+      min-width: 120px;
+    }
+
+    .main-button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.6);
+      filter: brightness(1.05);
+    }
+
+    .main-button:active {
+      transform: translateY(1px);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+      filter: brightness(0.97);
+    }
+
+    .main-button.stop {
+      background: linear-gradient(120deg, #f44763, #b11b3f);
+      color: #ffe3ef;
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .slider-group-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.1);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+      cursor: pointer;
+      border: none;
+    }
+
+    .meter-wrapper {
+      margin-bottom: 16px;
+    }
+
+    .meter-label-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .meter {
+      width: 100%;
+      height: 18px;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.4);
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .meter-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--good), #ffd86b, var(--danger));
+      transition: width 0.08s linear;
+    }
+
+    .timers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .timer-box {
+      flex: 1;
+      min-width: 150px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .timer-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .timer-value {
+      font-size: 1.1rem;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .timer-hint {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .hint {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .hint span {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    footer {
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding-top: 6px;
+      text-align: center;
+    }
+
+    .error {
+      color: #ff6b6b;
+    }
+
+    .ok {
+      color: var(--good);
+    }
+
+    .small {
+      font-size: 0.78rem;
+    }
+
+    /* Popups */
+    .quiet-popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.6);
+      padding: 24px 36px;
+      border-radius: 999px;
+      background: radial-gradient(circle at center, #fff7d1 0, #ffd447 40%, #ff4d4d 80%);
+      color: #2b0b17;
+      font-size: 2.2rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-shadow: 0 3px 8px rgba(0,0,0,0.6);
+      box-shadow: 0 18px 45px rgba(0,0,0,0.7);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 999;
+      transition: opacity 0.15s ease-out, transform 0.15s ease-out;
+      white-space: nowrap;
+    }
+
+    .quiet-popup.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.05);
+      animation: popBoom 0.3s ease-out;
+    }
+
+    .quiet-popup.congrats-popup {
+      background: radial-gradient(circle at center, #e5ffe1 0, #76ff7a 45%, #00994d 80%);
+      color: #04170b;
+    }
+
+    @keyframes popBoom {
+      0% {
+        transform: translate(-50%, -50%) scale(0.4) rotate(-6deg);
+      }
+      60% {
+        transform: translate(-50%, -50%) scale(1.15) rotate(3deg);
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(1.0) rotate(0deg);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="scene" aria-hidden="true">
+    <div class="sun"></div>
+    <div class="mountain m1"></div>
+    <div class="mountain m2"></div>
+    <div class="mountain m3"></div>
+  </div>
+
+  <!-- Popups -->
+  <div id="quiet-popup" class="quiet-popup" aria-hidden="true">Ησυχία!!!</div>
+  <div id="congrats-popup" class="quiet-popup congrats-popup" aria-hidden="true">Συγχαρητήρια!</div>
+
+  <div class="app" role="main">
+    <div class="lang-toggle" aria-label="Language toggle">
+      <button type="button" class="lang-btn active" data-lang="el">ΕΛ</button>
+      <button type="button" class="lang-btn" data-lang="en">EN</button>
+    </div>
+
+    <header>
+      <h1 id="app-title">Ήσυχη Τάξη</h1>
+      <p id="subtitle">Πόσο ήσυχη μπορεί να μείνει η τάξη σας χωρίς να ξυπνήσει ο δράκος; 🐉</p>
+    </header>
+
+    <section class="status-row" aria-live="polite">
+      <div class="dragon" id="dragon-face" aria-hidden="true">🐉</div>
+      <div>
+        <div class="status-text-main" id="status-main">
+          Πατήστε «Έναρξη» για να ξεκινήσει η άσκηση.
+        </div>
+        <div class="status-text-sub" id="status-sub">
+          Αν επιτρέψετε το μικρόφωνο, το παιχνίδι θα μετρά τον θόρυβο της τάξης και τον χρόνο ησυχίας.
+        </div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <button class="main-button" id="start-button" type="button">
+        Έναρξη
+      </button>
+
+      <div class="slider-group">
+        <div class="slider-group-label">
+          <span id="slider-label-text">Ευαισθησία μικροφώνου:</span>
+          &nbsp;<span><span id="sens-value">50</span>%</span>
+        </div>
+        <input
+          type="range"
+          id="sensitivity"
+          min="10"
+          max="90"
+          value="50"
+          aria-label="Ευαισθησία μικροφώνου"
+        />
+      </div>
+    </section>
+
+    <section class="meter-wrapper">
+      <div class="meter-label-row">
+        <span id="noise-label">Επίπεδο θορύβου τάξης</span>
+        <span id="noise-hint" class="small">Πράσινο = ήσυχα • Κόκκινο = πολύ δυνατά</span>
+      </div>
+      <div class="meter" aria-hidden="true">
+        <div class="meter-fill" id="noise-bar"></div>
+      </div>
+    </section>
+
+    <section class="timers">
+      <div class="timer-box">
+        <div class="timer-label" id="timer-current-label">Τρέχων ήσυχος χρόνος</div>
+        <div class="timer-value" id="quiet-timer">00:00</div>
+        <div class="timer-hint" id="timer-current-hint">Μηδενίζεται κάθε φορά που γίνεται φασαρία.</div>
+      </div>
+
+      <div class="timer-box">
+        <div class="timer-label" id="timer-best-label">Καλύτερο ρεκόρ σήμερα</div>
+        <div class="timer-value" id="best-timer">00:00</div>
+        <div class="timer-hint" id="timer-best-hint">Προσπαθήστε να σπάσετε το προηγούμενο ρεκόρ!</div>
+      </div>
+    </section>
+
+    <p class="hint" id="hint-text">
+      Ιδέα: βάλτε στόχο <span>3 λεπτά</span> απόλυτης ησυχίας για ένα «χρυσό αστέρι» ✨
+    </p>
+
+    <footer>
+      <span class="small" id="footer-text">
+        ✨✍️ Δημιουργία: Παναγιώτης Δόμβρος, Εκπαιδευτικός Αγγλικών-Θεατρολόγος, Με την Επιφύλαξη Παντός Δικαιώματος ✍️✨
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    // DOM στοιχεία
+    const startButton = document.getElementById("start-button");
+    const dragonFace = document.getElementById("dragon-face");
+    const statusMain = document.getElementById("status-main");
+    const statusSub = document.getElementById("status-sub");
+    const noiseBar = document.getElementById("noise-bar");
+    const sensitivityInput = document.getElementById("sensitivity");
+    const sensValue = document.getElementById("sens-value");
+    const quietTimerSpan = document.getElementById("quiet-timer");
+    const bestTimerSpan = document.getElementById("best-timer");
+    const quietPopup = document.getElementById("quiet-popup");
+    const congratsPopup = document.getElementById("congrats-popup");
+    const langButtons = document.querySelectorAll(".lang-btn");
+
+    const appTitleEl = document.getElementById("app-title");
+    const subtitleEl = document.getElementById("subtitle");
+    const sliderLabelText = document.getElementById("slider-label-text");
+    const noiseLabel = document.getElementById("noise-label");
+    const noiseHint = document.getElementById("noise-hint");
+    const timerCurrentLabel = document.getElementById("timer-current-label");
+    const timerCurrentHint = document.getElementById("timer-current-hint");
+    const timerBestLabel = document.getElementById("timer-best-label");
+    const timerBestHint = document.getElementById("timer-best-hint");
+    const hintText = document.getElementById("hint-text");
+    const footerText = document.getElementById("footer-text");
+
+    // Κατάσταση ήχου
+    let audioContext = null;
+    let analyser = null;
+    let dataArray = null;
+    let micStream = null;
+    let monitoring = false;
+
+    // Χρονόμετρα (σε δευτερόλεπτα, με κλασματικό μέρος)
+    let quietSeconds = 0;
+    let bestQuietSeconds = 0;
+    let lastUpdateTime = null;
+
+    // Όρια για popup θορύβου και συγχαρητήρια
+    let prevLevelPercent = 0;
+    let hasShownCongratsForCurrentRun = false;
+
+    // Γλώσσες
+    const translations = {
+      el: {
+        title: "Ήσυχη Τάξη - Παιχνίδι Ησυχίας Τάξης",
+        appTitle: "Ήσυχη Τάξη",
+        subtitle: "Πόσο ήσυχη μπορεί να μείνει η τάξη σας χωρίς να ξυπνήσει ο δράκος; 🐉",
+        statusIdleMain: "Πατήστε «Έναρξη» για να ξεκινήσει η άσκηση.",
+        statusIdleSub: "Αν επιτρέψετε το μικρόφωνο, το παιχνίδι θα μετρά τον θόρυβο της τάξης και τον χρόνο ησυχίας.",
+        statusNoMicMain: "Ο περιηγητής δεν υποστηρίζει πρόσβαση στο μικρόφωνο.",
+        statusNoMicSub: "Δοκιμάστε σε άλλο πρόγραμμα (π.χ. Chrome, Edge) ή σε υπολογιστή.",
+        statusMicErrorMain: "Δεν ήταν δυνατή η πρόσβαση στο μικρόφωνο.",
+        statusMicErrorSub: "Ελέγξτε τις ρυθμίσεις δικαιωμάτων (Επιτρέψτε μικρόφωνο στον περιηγητή).",
+        statusMonitoringMain: "Ησυχία... ο δράκος κοιμάται. 🐉",
+        statusMonitoringSub: "Αν ανέβει πολύ η μπάρα θορύβου, ο δράκος θα ξυπνήσει!",
+        statusQuietMain: "Τέλεια! Ο δράκος συνεχίζει να κοιμάται...",
+        statusQuietSub: "Κρατήστε σταθερή χαμηλή φωνή και δείτε τον ήσυχο χρόνο να ανεβαίνει.",
+        statusLoudMain: "Προσοχή! Ο δράκος κουνιέται… η τάξη είναι λίγο δυνατά.",
+        statusLoudSub: "Δοκιμάστε όλοι να χαμηλώσετε τη φωνή ή να κάνετε απόλυτη ησυχία για λίγα δευτερόλεπτα.",
+        statusStoppedMain: "Πατήστε «Έναρξη» για να ξεκινήσει η άσκηση.",
+        statusStoppedSub: "Ιδανικό για ήσυχες εργασίες, διαγωνίσματα ή χαλαρή ανάγνωση στην τάξη.",
+        sliderLabel: "Ευαισθησία μικροφώνου:",
+        noiseLabel: "Επίπεδο θορύβου τάξης",
+        noiseHint: "Πράσινο = ήσυχα • Κόκκινο = πολύ δυνατά",
+        timerCurrentLabel: "Τρέχων ήσυχος χρόνος",
+        timerCurrentHint: "Μηδενίζεται κάθε φορά που γίνεται φασαρία.",
+        timerBestLabel: "Καλύτερο ρεκόρ σήμερα",
+        timerBestHint: "Προσπαθήστε να σπάσετε το προηγούμενο ρεκόρ!",
+        hintHTML: 'Ιδέα: βάλτε στόχο <span>3 λεπτά</span> απόλυτης ησυχίας για ένα «χρυσό αστέρι» ✨',
+        footerText: "✨✍️ Παναγιώτης Δόμβρος, Εκπαιδευτικός Αγγλικών-Θεατρολόγος, Με την Επιφύλαξη Παντός Δικαιώματος ✍️✨",
+        buttonStart: "Έναρξη",
+        buttonPause: "Παύση",
+        popupQuiet: "Ησυχία!!!",
+        popupCongrats: "Συγχαρητήρια!"
+      },
+      en: {
+        title: "Quiet Classroom - Class Silence Game",
+        appTitle: "Quiet Classroom",
+        subtitle: "How long can your class stay quiet without waking the dragon? 🐉",
+        statusIdleMain: "Press “Start” to begin the activity.",
+        statusIdleSub: "If you allow microphone access, the game will measure class noise and quiet time.",
+        statusNoMicMain: "Your browser does not support microphone access.",
+        statusNoMicSub: "Try a different browser (e.g. Chrome, Edge) or a computer.",
+        statusMicErrorMain: "Couldn't access the microphone.",
+        statusMicErrorSub: "Check your permissions (allow microphone use for this site).",
+        statusMonitoringMain: "Silence... the dragon is sleeping. 🐉",
+        statusMonitoringSub: "If the noise bar rises too high, the dragon will wake up!",
+        statusQuietMain: "Great! The dragon keeps sleeping...",
+        statusQuietSub: "Keep your voices low and watch the quiet time go up.",
+        statusLoudMain: "Careful! The dragon is moving... the class is a bit loud.",
+        statusLoudSub: "Try lowering your voices or staying completely silent for a few seconds.",
+        statusStoppedMain: "Press “Start” to begin the activity.",
+        statusStoppedSub: "Perfect for quiet work, tests, or reading time in class.",
+        sliderLabel: "Microphone sensitivity:",
+        noiseLabel: "Class noise level",
+        noiseHint: "Green = quiet • Red = very loud",
+        timerCurrentLabel: "Current quiet time",
+        timerCurrentHint: "Resets every time the class gets noisy.",
+        timerBestLabel: "Best record today",
+        timerBestHint: "Try to beat your previous record!",
+        hintHTML: 'Idea: aim for <span>3 minutes</span> of absolute silence to earn a “gold star” ✨',
+        footerText: "✨✍️ Created by Panagiotis Domvros, English & Drama Teacher, All Rights Reserved ✍️✨",
+        buttonStart: "Start",
+        buttonPause: "Pause",
+        popupQuiet: "Quiet!!!",
+        popupCongrats: "Congratulations!"
+      }
+    };
+
+    let currentLang = "el";
+    let currentStatusMode = "idle";
+
+    function setStatus(mode) {
+      const t = translations[currentLang];
+      if (!t) return;
+      if (currentStatusMode === mode) return;
+      currentStatusMode = mode;
+
+      let main = "";
+      let sub = "";
+
+      switch (mode) {
+        case "idle":
+          main = t.statusIdleMain;
+          sub = t.statusIdleSub;
+          break;
+        case "noMic":
+          main = t.statusNoMicMain;
+          sub = t.statusNoMicSub;
+          break;
+        case "micError":
+          main = t.statusMicErrorMain;
+          sub = t.statusMicErrorSub;
+          break;
+        case "monitoring":
+          main = t.statusMonitoringMain;
+          sub = t.statusMonitoringSub;
+          break;
+        case "quiet":
+          main = t.statusQuietMain;
+          sub = t.statusQuietSub;
+          break;
+        case "loud":
+          main = t.statusLoudMain;
+          sub = t.statusLoudSub;
+          break;
+        case "stopped":
+        default:
+          main = t.statusStoppedMain;
+          sub = t.statusStoppedSub;
+          break;
+      }
+
+      statusMain.textContent = main;
+      statusSub.textContent = sub;
+
+      if (mode === "noMic" || mode === "micError") {
+        statusMain.classList.add("error");
+      } else {
+        statusMain.classList.remove("error");
+      }
+    }
+
+    function updateStartButtonLabel() {
+      const t = translations[currentLang];
+      if (!t) return;
+      startButton.textContent = monitoring ? t.buttonPause : t.buttonStart;
+    }
+
+    function applyTranslations() {
+      const t = translations[currentLang];
+      if (!t) return;
+
+      document.documentElement.lang = currentLang === "el" ? "el" : "en";
+      document.title = t.title;
+      appTitleEl.textContent = t.appTitle;
+      subtitleEl.textContent = t.subtitle;
+
+      sliderLabelText.textContent = t.sliderLabel;
+      noiseLabel.textContent = t.noiseLabel;
+      noiseHint.textContent = t.noiseHint;
+      timerCurrentLabel.textContent = t.timerCurrentLabel;
+      timerCurrentHint.textContent = t.timerCurrentHint;
+      timerBestLabel.textContent = t.timerBestLabel;
+      timerBestHint.textContent = t.timerBestHint;
+      hintText.innerHTML = t.hintHTML;
+      footerText.textContent = t.footerText;
+
+      quietPopup.textContent = t.popupQuiet;
+      congratsPopup.textContent = t.popupCongrats;
+
+      updateStartButtonLabel();
+
+      const prevMode = currentStatusMode || "idle";
+      currentStatusMode = null;
+      setStatus(prevMode);
+    }
+
+    // Γλώσσα: toggle
+    langButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const lang = btn.getAttribute("data-lang");
+        if (lang === currentLang) return;
+        currentLang = lang;
+        langButtons.forEach((b) => b.classList.toggle("active", b === btn));
+        applyTranslations();
+      });
+    });
+
+    // Ενημέρωση ενδείξεων ευαισθησίας
+    sensValue.textContent = sensitivityInput.value;
+    sensitivityInput.addEventListener("input", () => {
+      sensValue.textContent = sensitivityInput.value;
+    });
+
+    function showPopup(element) {
+      element.classList.add("show");
+      setTimeout(() => {
+        element.classList.remove("show");
+      }, 900);
+    }
+
+    function showQuietPopup() {
+      showPopup(quietPopup);
+    }
+
+    function showCongratsPopup() {
+      showPopup(congratsPopup);
+    }
+
+    // Έλεγχος υποστήριξης μικροφώνου
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setStatus("noMic");
+      startButton.disabled = true;
+    }
+
+    startButton.addEventListener("click", () => {
+      if (monitoring) {
+        stopMonitoring();
+      } else {
+        startMonitoring();
+      }
+    });
+
+    async function startMonitoring() {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          return;
+        }
+
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        micStream = stream;
+
+        const source = audioContext.createMediaStreamSource(stream);
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 1024;
+
+        const bufferLength = analyser.fftSize;
+        dataArray = new Uint8Array(bufferLength);
+
+        source.connect(analyser);
+
+        monitoring = true;
+        quietSeconds = 0;
+        lastUpdateTime = performance.now();
+        prevLevelPercent = 0;
+        hasShownCongratsForCurrentRun = false;
+
+        updateStartButtonLabel();
+        setStatus("monitoring");
+
+        dragonFace.textContent = "🐉";
+        dragonFace.classList.remove("angry");
+
+        loop();
+      } catch (err) {
+        console.error(err);
+        setStatus("micError");
+      }
+    }
+
+    function stopMonitoring() {
+      monitoring = false;
+
+      if (quietSeconds > bestQuietSeconds) {
+        bestQuietSeconds = quietSeconds;
+      }
+
+      if (micStream) {
+        micStream.getTracks().forEach((t) => t.stop());
+        micStream = null;
+      }
+
+      if (audioContext) {
+        audioContext.close();
+        audioContext = null;
+      }
+
+      updateStartButtonLabel();
+      setStatus("stopped");
+      dragonFace.textContent = "🙂";
+      dragonFace.classList.remove("angry");
+
+      hasShownCongratsForCurrentRun = false;
+      updateTimerDisplays();
+    }
+
+    function loop() {
+      if (!monitoring || !analyser) return;
+
+      analyser.getByteTimeDomainData(dataArray);
+
+      let sumSquares = 0;
+      for (let i = 0; i < dataArray.length; i++) {
+        const v = dataArray[i] - 128;
+        sumSquares += v * v;
+      }
+      const rms = Math.sqrt(sumSquares / dataArray.length);
+
+      const maxRms = 50;
+      let level = rms / maxRms;
+      if (level > 1) level = 1;
+
+      const levelPercent = level * 100;
+      noiseBar.style.width = levelPercent.toFixed(1) + "%";
+
+      if (prevLevelPercent <= 20 && levelPercent > 20) {
+        showQuietPopup();
+      }
+      prevLevelPercent = levelPercent;
+
+      const sens = parseInt(sensitivityInput.value, 10);
+      const normalized = (sens - 10) / (90 - 10);
+      const threshold = 0.75 - normalized * 0.55;
+
+      const now = performance.now();
+      const delta = now - (lastUpdateTime || now);
+      lastUpdateTime = now;
+      const deltaSeconds = delta / 1000;
+
+      if (level < threshold) {
+        quietSeconds += deltaSeconds;
+
+        if (!hasShownCongratsForCurrentRun && quietSeconds >= 180) {
+          hasShownCongratsForCurrentRun = true;
+          showCongratsPopup();
+        }
+
+        dragonFace.textContent = "🐉";
+        dragonFace.classList.remove("angry");
+        setStatus("quiet");
+      } else {
+        if (quietSeconds > bestQuietSeconds) {
+          bestQuietSeconds = quietSeconds;
+        }
+        quietSeconds = 0;
+        hasShownCongratsForCurrentRun = false;
+
+        dragonFace.textContent = "👹";
+        dragonFace.classList.add("angry");
+        setStatus("loud");
+      }
+
+      updateTimerDisplays();
+      requestAnimationFrame(loop);
+    }
+
+    function updateTimerDisplays() {
+      quietTimerSpan.textContent = formatSeconds(quietSeconds);
+      bestTimerSpan.textContent = formatSeconds(bestQuietSeconds);
+    }
+
+    function formatSeconds(secFloat) {
+      const total = Math.floor(secFloat);
+      const minutes = Math.floor(total / 60);
+      const seconds = total % 60;
+      return (
+        String(minutes).padStart(2, "0") +
+        ":" +
+        String(seconds).padStart(2, "0")
+      );
+    }
+
+    // Αρχική μετάφραση & χρονόμετρα
+    applyTranslations();
+    updateTimerDisplays();
+  </script>
+</body>
+</html>
